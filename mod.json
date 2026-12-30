@@ -1,0 +1,11 @@
+{
+    "geode": "6.2.0",
+    "gd": {
+        "mac": "2.2091"
+    },
+    "id": "stylequiz.autodeco",
+    "name": "Style Quiz",
+    "version": "v1.0.0",
+    "developer": "me",
+    "description": "Adds a style quiz to the level editor."
+}
