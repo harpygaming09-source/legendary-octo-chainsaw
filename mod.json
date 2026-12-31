@@ -5,7 +5,10 @@
     },
     "id": "stylequiz.autodeco",
     "name": "Style Quiz",
-    "version": "v1.0.0",
+    "version": "v1.1.0",
     "developer": "me",
-    "description": "Adds a style quiz to the level editor."
+    "description": "Adds a style quiz to the level editor.",
+    "dependencies": {
+        "alphalaneous.editortab_api": ">=3.0.4"
+    }
 }
