@@ -19,6 +19,81 @@ static const std::vector<Question> QUESTIONS = {
     {"Effects", "effects", {"Calm", "Lots"}},
 };
 
+// Adds a thin outline around the outer edges of the selected blocks.
+static void decorateSelection() {
+    auto ui = EditorUI::get();
+    auto editor = LevelEditorLayer::get();
+    if (!ui || !editor) return;
+
+    // only full-size solid blocks get an outline
+    std::vector<CCPoint> blocks;
+    auto selected = ui->getSelectedObjects();
+    if (selected) {
+        for (auto obj : CCArrayExt<GameObject*>(selected)) {
+            auto const& rect = obj->getObjectRect();
+            if (obj->m_objectType == GameObjectType::Solid &&
+                std::abs(rect.size.width - 30.f) < 1.f &&
+                std::abs(rect.size.height - 30.f) < 1.f) {
+                blocks.push_back(obj->getPosition());
+            }
+        }
+    }
+
+    if (blocks.empty()) {
+        Notification::create("Select some square blocks first", NotificationIcon::Warning)->show();
+        return;
+    }
+
+    // one color channel per theme: Modern, Hell, Cyberpunk, Hyper Realistic
+    static const ccColor3B COLORS[] = {
+        {255, 255, 255}, {255, 40, 20}, {0, 255, 255}, {255, 200, 90}
+    };
+    int theme = Mod::get()->getSavedValue<int>("theme", 0);
+    if (theme < 0 || theme > 3) theme = 0;
+    int channel = 900 + theme;
+
+    if (editor->m_effectManager) {
+        if (auto action = editor->m_effectManager->getColorAction(channel)) {
+            action->m_color = COLORS[theme];
+            action->m_fromColor = COLORS[theme];
+        }
+    }
+
+    auto hasBlockAt = [&blocks](CCPoint point) {
+        for (auto const& other : blocks) {
+            if (ccpDistance(other, point) < 5.f) return true;
+        }
+        return false;
+    };
+
+    // object 468 is the flat "Outline Top" line, rotated to face each side
+    struct Side { CCPoint direction; float rotation; };
+    static const Side SIDES[] = {
+        {{0.f, 1.f}, 0.f}, {{1.f, 0.f}, 90.f}, {{0.f, -1.f}, 180.f}, {{-1.f, 0.f}, 270.f}
+    };
+
+    auto lines = CCArray::create();
+    for (auto const& block : blocks) {
+        for (auto const& side : SIDES) {
+            if (hasBlockAt(block + side.direction * 30.f)) continue;
+
+            auto line = editor->createObject(468, block + side.direction * 14.f, false);
+            if (!line) continue;
+
+            line->setRotation(side.rotation);
+            if (line->m_baseColor) line->m_baseColor->m_colorID = channel;
+            lines->addObject(line);
+        }
+    }
+
+    // leave the new lines selected so they are easy to move or delete
+    ui->deselectAll();
+    if (lines->count() > 0) ui->selectObjects(lines, true);
+    ui->updateButtons();
+
+    Notification::create("Decorated!", NotificationIcon::Success)->show();
+}
+
 class StyleQuizPopup : public geode::Popup {
 protected:
     bool init() {
@@ -65,7 +140,16 @@ protected:
                 this->onClose(nullptr);
             }
         );
-        m_buttonMenu->addChildAtPosition(done, Anchor::Bottom, {0.f, 25.f});
+        m_buttonMenu->addChildAtPosition(done, Anchor::Bottom, {-70.f, 25.f});
+
+        auto decorate = CCMenuItemExt::createSpriteExtra(
+            ButtonSprite::create("Decorate"),
+            [this](CCMenuItemSpriteExtra*) {
+                this->onClose(nullptr);
+                decorateSelection();
+            }
+        );
+        m_buttonMenu->addChildAtPosition(decorate, Anchor::Bottom, {60.f, 25.f});
 
         return true;
     }
