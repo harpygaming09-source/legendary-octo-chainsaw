@@ -2,6 +2,7 @@
 #include <Geode/modify/EditorUI.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/Notification.hpp>
+#include <alphalaneous.editortab_api/API.hpp>
 
 using namespace geode::prelude;
 
@@ -86,22 +87,26 @@ class $modify(AutoDecoEditorUI, EditorUI) {
         if (!EditorUI::init(editorLayer))
             return false;
 
+        // the Style button lives in its own tab next to the block tabs
         auto button = CCMenuItemExt::createSpriteExtra(
             ButtonSprite::create("Style"),
             [](CCMenuItemSpriteExtra*) {
                 StyleQuizPopup::create()->show();
             }
         );
-        button->setScale(0.6f);
-        button->m_baseScale = 0.6f;
 
-        // our own menu on the left side of the editor
-        auto winSize = CCDirector::get()->getWinSize();
-        auto menu = CCMenu::create();
-        menu->setPosition({35.f, winSize.height / 2});
-        menu->setID("style-menu"_spr);
-        menu->addChild(button);
-        this->addChild(menu, 10);
+        auto items = CCArray::create();
+        items->addObject(button);
+
+        auto buildMode = alpha::editor_tabs::getMode(alpha::editor_tabs::Build);
+        if (buildMode) {
+            auto tabNode = alpha::editor_tabs::EditorTab::create(items);
+
+            auto icon = CCLabelBMFont::create("S", "bigFont.fnt");
+            icon->setScale(0.6f);
+
+            buildMode->createTab("style-tab"_spr, tabNode, icon);
+        }
 
         return true;
     }
